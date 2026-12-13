@@ -145,7 +145,6 @@ export default function App() {
           </div>
           </div>
         </>}
-        <footer>USDA AMS Cotton Market Intelligence <span>·</span> Prototype demonstration <span>·</span> Prices in cents per pound</footer>
       </main>
       {view === "map" && <aside id="assistant-panel" className={`chat-panel ${chatOpen ? "is-open" : ""}`} aria-hidden={!chatOpen} inert={!chatOpen}><div className="chat-panel-content"><div className="chat-head"><h2>Market assistant</h2><button onClick={() => setChatOpen(false)} aria-label="Close assistant"><X size={18} /></button></div><MarketAssistant context={{ filters, dates, quotes: validQuotes, reports, observations, reportsReady: !loading && !errors.reports, priceReady: !loading && !errors.quotes, observationsReady: !loading && !errors.survey, updateFilters: setFilters, showDashboard: () => { setView("dashboard"); setChatOpen(false); } }} /></div></aside>}
     </div>
