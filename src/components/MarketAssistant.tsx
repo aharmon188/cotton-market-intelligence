@@ -7,7 +7,6 @@ import type { MarketContext } from "../assistant/operations";
 type Phase = "checking" | "signed-out" | "signed-in";
 
 const heading = "Cotton market assistant";
-const description = "Analyze Upland prices and explore field observations.";
 const entryMessage = "Ask about price trends, regional changes, or themes in field observations. Results use the selected filters unless you specify otherwise.";
 const suggestedPrompts = [
   "What is the Southeast price on the selected date?",
@@ -37,7 +36,7 @@ function Chat({ context }: { context: MarketContext }) {
         agent.agent = createMarketAgent(() => current.current);
         element.alwaysUseAgentId = "cotton-market";
         element.heading = heading;
-        element.description = description;
+        element.description = "";
         element.entryMessage = entryMessage;
         element.suggestedPrompts = suggestedPrompts;
         element.appendChild(agent);
@@ -72,11 +71,10 @@ export default function MarketAssistant({ context }: { context: MarketContext })
     finally { setBusy(false); }
   };
   return <div className="assistant-body">
-    <p className="assistant-disclosure">Prompts are processed by Esri; do not enter credentials or sensitive information. Verify answers.</p>
     {phase === "checking" && <p className="assistant-status" role="status">Checking ArcGIS sign-in…</p>}
     {phase === "signed-out" && <div className="assistant-locked">
       <div className="assistant-preview" aria-hidden="true" inert>
-        <div className="preview-heading"><Sparkles size={20} /><div><strong>{heading}</strong><p>{description}</p></div></div>
+        <div className="preview-heading"><Sparkles size={20} /><strong>{heading}</strong></div>
         <div className="preview-prompts">{suggestedPrompts.map((prompt) => <div key={prompt}>{prompt}</div>)}</div>
         <div className="preview-message">{entryMessage}</div>
         <div className="preview-input"><span>Type your message here...</span><Send size={16} /></div>
