@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { redirectMismatch, validateMembership } from "./auth";
 import { requestSchema, runMarketRequest, type MarketContext } from "./operations";
 import { analyzePrices, fieldEvidence, priceAnalysisSchema, resolveWindow } from "./analysis";
+import { createMarketAgent } from "./agent";
 import type { Filters, Observation, Quote, Report } from "../data/types";
 
 vi.mock("@arcgis/core/config.js", () => ({ default: {} }));
@@ -32,6 +33,15 @@ describe("assistant access", () => {
   });
 });
 describe("assistant market operations", () => {
+  it("passes tool results back to the assistant for a question-specific answer", () => {
+    const agent = createMarketAgent(context);
+    const tools = agent.tools ?? [];
+    expect(tools).toHaveLength(3);
+    for (const tool of tools) {
+      expect(tool).toHaveProperty("resultMode", "continue");
+    }
+    agent.destroy();
+  });
   it("uses the current quality and day and does not invent missing prices", () => {
     const result = runMarketRequest({ operation: "price", markets: ["SOUTHEAST", "SOUTH_DELTA"] }, context());
     expect(result).toContain("Southeast: 72.00 ¢/lb");
