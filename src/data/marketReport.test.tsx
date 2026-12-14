@@ -33,6 +33,14 @@ describe("market report", () => {
     expect(() => buildMarketReport(quotes, reports, [], { ...filters, date: "" })).toThrow("Select a report date");
     expect(() => buildMarketReport(quotes, reports, [], { ...filters, date: "2026-12-09" })).toThrow("unavailable");
   });
+  it("includes a date-matched submission and identifies the inferred match", () => {
+    const submitted = { ...observation(5, ""), report_id: null, report_date: Date.parse("2026-12-11T03:08:00Z"), report_calendar_key: "2026-12-10T22:08:00.000-05:00" };
+    const data = buildMarketReport(quotes, reports, [submitted], filters);
+    expect(data.fieldEvidence.map(({ observation: o }) => o.objectid)).toEqual([5]);
+    expect(data.unlinkedCount).toBe(0);
+    const html = renderToStaticMarkup(<ReportDocument data={data} filters={filters} generatedAt="Test time" excludedQuotes={0} />);
+    expect(html).toContain("matched by submitted report day");
+  });
   it("renders printable evidence, dates, gap disclosures, and escaped original narratives", () => {
     const selection: Filters = { ...filters, markets: ["SOUTHEAST", "SOUTH_DELTA"] };
     const data = buildMarketReport(quotes, reports, [observation(1, "1")], selection);

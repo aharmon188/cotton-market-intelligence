@@ -101,6 +101,13 @@ describe("assistant market operations", () => {
       expect(filtered.matchedAfterKeywordFilter).toBe(50);
       expect(filtered.keywordFilter).toEqual(["steady"]);
     });
+    it("includes submissions matched by their report day in field evidence", () => {
+      const c = context();
+      c.observations = [{ ...observation, report_id: null, report_date: Date.parse("2026-12-05T03:08:00Z"), report_calendar_key: "2026-12-04T22:08:00.000-05:00" }];
+      const result = JSON.parse(fieldEvidence({}, c));
+      expect(result.evidence[0].linkedReportDate).toBe("2026-12-04");
+      expect(result.evidence[0].reportMatch).toBe("submitted report day (inferred)");
+    });
   });
   it("selects only positive changes and rejects unavailable dates", () => {
     const c = context();

@@ -68,7 +68,7 @@ export function runMarketRequest(input: MarketRequest, context: MarketContext): 
     const examples = matched.slice(0, 5).map(({ observation: o, day, market }) => {
       const point = o.geometry instanceof Point ? o.geometry : null;
       const location = point && point.latitude != null && point.longitude != null ? `; location ${point.latitude.toFixed(3)}, ${point.longitude.toFixed(3)}` : "; no mapped location";
-      return `${market.name}, linked report ${day}${location}. Narrative: ${o.market_observations || "Not reported"}. Trading: ${o.trading_activity || "Not reported"}; offerings: ${o.producer_offerings || "Not reported"}; demand: ${o.market_demand || "Not reported"}; price sentiment: ${o.producer_price_sentiment || "Not reported"}; concern: ${o.emerging_market_concern || "Not reported"}.`;
+      return `${market.name}, report ${day} (matched by ${o.report_id ? "ID" : "submitted report day"})${location}. Narrative: ${o.market_observations || "Not reported"}. Trading: ${o.trading_activity || "Not reported"}; offerings: ${o.producer_offerings || "Not reported"}; demand: ${o.market_demand || "Not reported"}; price sentiment: ${o.producer_price_sentiment || "Not reported"}; concern: ${o.emerging_market_concern || "Not reported"}.`;
     });
     return `${matched.length} matched observations; showing ${examples.length}. Individual observations are not representative statistics. The submitted market is authoritative; locations are not independently validated. AI-derived fields can be incorrect.\n\n${examples.join("\n\n")}\n\nThe full list and underlying narratives are available below the map. Survey intended local report dates are not independently verified.`;
   }

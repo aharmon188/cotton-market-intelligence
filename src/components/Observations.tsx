@@ -47,7 +47,7 @@ export function ObservationDetail({ observation, reports, onClose }: { observati
   const rows = [["Trading activity", observation.trading_activity], ["Producer offerings", observation.producer_offerings], ["Market demand", observation.market_demand], ["Price sentiment", observation.producer_price_sentiment], ["Emerging concern", observation.emerging_market_concern]];
   return <div className="detail-backdrop" onClick={onClose}><section className="detail-dialog" role="dialog" aria-modal="true" aria-labelledby="detail-title" onClick={(e) => e.stopPropagation()}>
     <button className="close" onClick={onClose} aria-label="Close observation details">×</button><span className="eyebrow">FIELD OBSERVATION #{observation.objectid}</span><h2 id="detail-title">{observation.market || "Unknown market"}</h2>
-    <p className="muted">{report ? `Linked report: ${prettyDate(new Date(report.report_date).toISOString().slice(0, 10))} (matched by ID). The survey's intended local day is not independently verified.` : "Survey submission · shown regardless of the selected date."}</p>
+    <p className="muted">{report ? `Report: ${prettyDate(new Date(report.report_date).toISOString().slice(0, 10))} (matched by ${observation.report_id ? "ID" : "submitted report day"}).` : "Survey submission · shown regardless of the selected date."}</p>
     <p className="muted">{coverage}</p>
     <h3>Original narrative</h3><p>{observation.market_observations || "No narrative provided."}</p>
     <h3>Extracted fields</h3><p className="muted small">AI-derived classifications may be incorrect; review the original narrative.</p>

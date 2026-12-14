@@ -3,6 +3,7 @@ import type { Filters, Observation, Quote, QuoteKind, Report } from "./types";
 
 export const dateKey = (value: number) => new Date(value).toISOString().slice(0, 10);
 const guid = (value: string | null | undefined) => value?.replace(/[{}]/g, "").toLowerCase();
+const easternDay = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
 
 export function dailyMeans(quotes: Quote[], market: MarketKey | "US Average", kind: QuoteKind) {
   const grouped = new Map<string, number[]>();
@@ -19,9 +20,23 @@ export function periodChange(series: { date: string; value: number }[], start: s
   if (days.length < 2 || days[0].date === days[days.length - 1].date) return null;
   return { first: days[0], last: days[days.length - 1], value: days[days.length - 1].value - days[0].value };
 }
-// Only an unambiguous GUID relationship is trusted; date keys may be stale.
+function submittedReportDay(observation: Observation): string | null {
+  const timestamp = observation.report_date;
+  if (typeof timestamp !== "number" || !Number.isFinite(new Date(timestamp).getTime())) return null;
+  const parts = easternDay.formatToParts(timestamp);
+  const year = parts.find((part) => part.type === "year")?.value;
+  const month = parts.find((part) => part.type === "month")?.value;
+  const day = parts.find((part) => part.type === "day")?.value;
+  return year && month && day ? `${year}-${month}-${day}` : null;
+}
+
 export function matchedReport(observation: Observation, reports: Report[]): Report | null {
-  if (!observation.report_id) return null;
+  if (!observation.report_id) {
+    const day = submittedReportDay(observation);
+    if (!day) return null;
+    const matches = reports.filter((report) => Number.isFinite(report.report_date) && dateKey(report.report_date) === day);
+    return matches.length === 1 ? matches[0] : null;
+  }
   const matches = reports.filter((report) => guid(report.globalid) === guid(observation.report_id));
   if (matches.length !== 1 || !Number.isFinite(matches[0].report_date)) return null;
   const day = dateKey(matches[0].report_date);
@@ -43,5 +58,6 @@ export function visibleObservations(observations: Observation[], reports: Report
     if (inPeriod) linked.push(observation);
   }
   unlinked.sort((a, b) => b.objectid - a.objectid);
+  linked.sort((a, b) => b.objectid - a.objectid);
   return { observations: [...unlinked, ...linked], unlinkedIds: new Set(unlinked.map((observation) => observation.objectid)) };
 }
