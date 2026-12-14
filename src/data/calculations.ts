@@ -1,5 +1,5 @@
 import { marketFor, type MarketKey } from "./markets";
-import type { Observation, Quote, QuoteKind, Report } from "./types";
+import type { Filters, Observation, Quote, QuoteKind, Report } from "./types";
 
 export const dateKey = (value: number) => new Date(value).toISOString().slice(0, 10);
 const guid = (value: string | null | undefined) => value?.replace(/[{}]/g, "").toLowerCase();
@@ -29,4 +29,19 @@ export function matchedReport(observation: Observation, reports: Report[]): Repo
   const key = observation.report_calendar_key;
   if (key && (!/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(key) || key.slice(0, 10) !== day)) return null;
   return matches[0];
+}
+
+export function visibleObservations(observations: Observation[], reports: Report[], filters: Filters) {
+  const linked: Observation[] = [], unlinked: Observation[] = [];
+  for (const observation of observations) {
+    const market = marketFor(observation.market);
+    if (filters.markets.length && (!market || !filters.markets.includes(market.key))) continue;
+    const report = matchedReport(observation, reports);
+    if (!report) { unlinked.push(observation); continue; }
+    const day = dateKey(report.report_date);
+    const inPeriod = filters.metric === "price" ? day === filters.date : filters.start <= filters.end && day >= filters.start && day <= filters.end;
+    if (inPeriod) linked.push(observation);
+  }
+  unlinked.sort((a, b) => b.objectid - a.objectid);
+  return { observations: [...unlinked, ...linked], unlinkedIds: new Set(unlinked.map((observation) => observation.objectid)) };
 }

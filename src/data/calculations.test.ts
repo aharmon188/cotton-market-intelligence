@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { dailyMeans, matchedReport, periodChange } from "./calculations";
+import { dailyMeans, matchedReport, periodChange, visibleObservations } from "./calculations";
 import { marketFor } from "./markets";
 import { colorFor } from "./colors";
-import type { Observation, Quote, Report } from "./types";
+import type { Filters, Observation, Quote, Report } from "./types";
 
 const timestamp = (s: string) => Date.parse(`${s}T00:00:00Z`);
 const quote = (date: string, value: number | null, kind = "upland_base", market = "Southeast"): Quote => ({ report_id: "a", report_date: timestamp(date), market, commodity: "Upland", kind, reported_price: value });
@@ -44,5 +44,17 @@ describe("survey matching", () => {
     expect(matchedReport({ ...observation, report_calendar_key: null }, [report])).toEqual(report);
     expect(matchedReport(observation, [report, report])).toBeNull();
     expect(matchedReport(observation, [report, { globalid: "other", report_date: report.report_date }])).toBeNull();
+  });
+  it("shows newest unlinked submissions regardless of date while preserving market and linked date filters", () => {
+    const filters: Filters = { markets: ["SOUTHEAST"], date: "2026-12-01", start: "2026-12-01", end: "2026-12-01", kind: "upland_base", metric: "price", showObservations: true };
+    const linked = { ...observation, objectid: 1, market: "Southeast" };
+    const unlinked = { ...linked, objectid: 3, report_id: null, report_calendar_key: "2026-12-12" };
+    const otherMarket = { ...unlinked, objectid: 4, market: "North Delta" };
+    const wrongDay = { ...linked, objectid: 5, report_id: "other", report_calendar_key: null };
+    const otherReport = { globalid: "other", report_date: timestamp("2026-12-02") };
+    const result = visibleObservations([linked, unlinked, otherMarket, wrongDay], [report, otherReport], filters);
+    expect(result.observations.map((item) => item.objectid)).toEqual([3, 1]);
+    expect([...result.unlinkedIds]).toEqual([3]);
+    expect(visibleObservations([linked, unlinked], [report], { ...filters, metric: "change", start: "2026-12-02", end: "2026-12-01" }).observations.map((item) => item.objectid)).toEqual([3]);
   });
 });

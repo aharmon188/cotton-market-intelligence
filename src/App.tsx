@@ -8,8 +8,8 @@ import { ComparisonChart, fmt, prettyDate, signed, TrendChart } from "./componen
 import Observations, { ObservationCarousel, ObservationDetail } from "./components/Observations";
 import MarketAssistant from "./components/MarketAssistant";
 import MarketReport from "./components/MarketReport";
-import { dateKey, dailyMeans, matchedReport, periodChange } from "./data/calculations";
-import { markets, marketFor, type MarketKey } from "./data/markets";
+import { dateKey, dailyMeans, periodChange, visibleObservations } from "./data/calculations";
+import { markets, type MarketKey } from "./data/markets";
 import { errorMessage, loadObservations, loadQuotes, loadReports } from "./data/services";
 import type { Filters, Observation, Quote, Report } from "./data/types";
 
@@ -50,6 +50,27 @@ export default function App() {
     });
     return () => { active = false; };
   }, [reload, reportError]);
+  useEffect(() => {
+    if (loading) return;
+    let active = true;
+    let pending = false;
+    const timer = window.setInterval(() => {
+      if (pending) return;
+      pending = true;
+      loadObservations().then((next) => {
+        if (!active) return;
+        setObservations((previous) => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
+        setErrors((previous) => {
+          if (!previous.survey) return previous;
+          const { survey: _survey, ...remaining } = previous;
+          return remaining;
+        });
+      }, (reason: unknown) => {
+        if (active) reportError("survey", `Observations could not be refreshed: ${errorMessage(reason)}`);
+      }).finally(() => { pending = false; });
+    }, 10000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [loading, reportError]);
   const dates = useMemo(() => [...new Set(reports.filter((r) => Number.isFinite(r.report_date)).map((r) => dateKey(r.report_date)))].sort(), [reports]);
   const validQuotes = useMemo(() => quotes.filter((q) => {
     if (!q.report_id || !Number.isFinite(q.report_date)) return false;
@@ -61,19 +82,7 @@ export default function App() {
     const series = dailyMeans(validQuotes, m.key, filters.kind);
     return [m.key, filters.metric === "price" ? series.find((p) => p.date === filters.date)?.value ?? null : invalidRange ? null : periodChange(series, filters.start, filters.end)?.value ?? null];
   })), [validQuotes, filters.kind, filters.metric, filters.date, filters.start, filters.end, invalidRange]);
-  const observationGroups = useMemo(() => {
-    const matched: Observation[] = [], unassigned: Observation[] = [];
-    for (const o of observations) {
-      const market = marketFor(o.market);
-      if (filters.markets.length && (!market || !filters.markets.includes(market.key))) continue;
-      const parent = matchedReport(o, reports);
-      if (!parent) { unassigned.push(o); continue; }
-      const day = dateKey(parent.report_date);
-      const inPeriod = filters.metric === "price" ? day === filters.date : !invalidRange && day >= filters.start && day <= filters.end;
-      if (inPeriod) matched.push(o);
-    }
-    return { matched, unassigned };
-  }, [observations, reports, filters.markets, filters.metric, filters.date, filters.start, filters.end, invalidRange]);
+  const observationGroups = useMemo(() => visibleObservations(observations, reports, filters), [observations, reports, filters]);
   const toggleMarket = (key: MarketKey) => setFilters((f) => ({ ...f, markets: f.markets.includes(key) ? f.markets.filter((m) => m !== key) : [...f.markets, key] }));
   const reset = () => setFilters({ ...initial, date: dates.at(-1) ?? "", start: dates[0] ?? "", end: dates.at(-1) ?? "" });
   const selectedNames = filters.markets.length ? markets.filter((m) => filters.markets.includes(m.key)).map((m) => m.name).join(", ") : "All seven markets";
@@ -110,7 +119,7 @@ export default function App() {
         {view === "map" ? <>
           <div className="map-stage">
           <section className="map-card">
-            <MarketMap key={reload} values={values} selected={filters.markets} onSelect={toggleMarket} observations={observationGroups.matched} showObservations={filters.showObservations} onObservation={setDetail} metric={filters.metric} onError={mapError}>
+            <MarketMap key={reload} values={values} selected={filters.markets} onSelect={toggleMarket} observations={observationGroups.observations} showObservations={filters.showObservations} onObservation={setDetail} metric={filters.metric} onError={mapError}>
               <div className="legend-heading">{filters.metric === "price" ? "Calculated avg. price" : "Change over period"} <span>¢ / lb</span></div>
               <div className="legend-steps">{(filters.metric === "price" ? [0, 1, 2, 3, 4] : [-1, -0.5, 0, 0.5, 1]).map((v, i) => <span key={i} style={{ background: colorFor(v, filters.metric === "price" ? [0, 4] : [-1, 1], filters.metric) }} />)}</div>
               <div className="legend-range">{filters.metric === "price" ? priceValues.length ? `${fmt(Math.min(...priceValues))} — ${fmt(Math.max(...priceValues))}` : "No available values" : "Decrease · No change · Increase"}</div>
@@ -128,7 +137,7 @@ export default function App() {
             return <div key={m.key} className="selected-price"><span className="market-dot" style={{ background: m.color }} /><div><strong>{m.name}</strong><span>Calculated average · {kindLabel} · {prettyDate(filters.date)}</span></div><b>{fmt(series.find((p) => p.date === filters.date)?.value)} <small>¢/lb</small></b><span className="selected-change">{change ? `${signed(change.value)} ¢/lb · ${prettyDate(change.first.date)} – ${prettyDate(change.last.date)}` : "Change: insufficient data"}</span></div>;
           })}</div>}
           <div className="content-grid"><section className="panel trend-panel"><div className="panel-heading"><div><h3>Price over time</h3></div><span className="unit-pill">¢ / lb</span></div><p className="panel-description">Calculated daily average · Upland {kindLabel.toLowerCase()}</p><TrendChart quotes={validQuotes} filters={filters} /></section>
-            <section className="panel"><div className="panel-heading"><div><h3>Recent observations</h3></div></div><p className="panel-description">Individual submissions, matched to a report by ID.</p><ObservationCarousel observations={observationGroups.matched} onChoose={setDetail} />{observationGroups.unassigned.length > 0 && <details className="unmatched"><summary>{observationGroups.unassigned.length} observation(s) have an unverified report day</summary><p>These are not included in the selected-period results.</p><Observations observations={observationGroups.unassigned} onChoose={setDetail} /></details>}</section></div>
+            <section className="panel"><div className="panel-heading"><div><h3>Recent observations</h3></div></div><p className="panel-description">Some submissions appear regardless of date.</p><ObservationCarousel observations={observationGroups.observations} unlinkedIds={observationGroups.unlinkedIds} onChoose={setDetail} /></section></div>
           </>}</div>
           </div>
           </div>
@@ -139,8 +148,8 @@ export default function App() {
           <div className={`insights-drawer conditions-drawer ${conditionsOpen ? "is-open" : ""}`}>
             <button className="insights-handle" onClick={() => setConditionsOpen((open) => !open)} aria-expanded={conditionsOpen} aria-controls="dashboard-conditions">Market conditions <ChevronDown size={16} className={conditionsOpen ? "" : "point-up"} aria-hidden="true" /></button>
             <div id="dashboard-conditions" className="insights-content" hidden={!conditionsOpen}>{conditionsOpen && <>
-              <div className="panel-heading"><h3>Market conditions</h3></div><p className="panel-description">Individual observations are not representative statistics.</p>
-              <Observations observations={observationGroups.matched} onChoose={setDetail} />{observationGroups.unassigned.length > 0 && <details className="unmatched"><summary>{observationGroups.unassigned.length} observation(s) have an unverified report day</summary><p>These are not included in the selected-period results.</p><Observations observations={observationGroups.unassigned} onChoose={setDetail} /></details>}
+              <div className="panel-heading"><h3>Market conditions</h3></div><p className="panel-description">Individual observations are not representative statistics. Some submissions appear regardless of date.</p>
+              <Observations observations={observationGroups.observations} unlinkedIds={observationGroups.unlinkedIds} onChoose={setDetail} />
             </>}</div>
           </div>
           </div>
