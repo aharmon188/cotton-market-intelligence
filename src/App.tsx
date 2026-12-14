@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, FileText, Filter, RotateCcw, Sparkles, X } from "lucide-react";
-import { map16 } from "@esri/calcite-ui-icons/js/map16.js";
 import MarketMap from "./components/MarketMap";
 import { colorFor } from "./data/colors";
 import { fmt, prettyDate, signed, TrendChart } from "./components/Analytics";
@@ -90,7 +89,6 @@ export default function App() {
   return <div className="app">
     <header className="topbar">
       <div className="brand"><a className="brand-mark" href="https://www.usda.gov/" aria-label="U.S. Department of Agriculture"><img src="https://www.ams.usda.gov/themes/custom/usda_ams_theme/assets/img/usda-symbol.svg" alt="USDA" /></a><strong>Cotton Market Intelligence</strong></div>
-      <nav aria-label="Primary navigation" className="main-nav"><span className="current-view" aria-current="page"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={map16} /></svg> Map</span></nav>
       <button className="header-report" onClick={() => setReportOpen(true)}><FileText size={16} /> Generate report</button>
     </header>
     <div className="workspace map-workspace">
