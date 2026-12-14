@@ -83,7 +83,7 @@ export default function MarketAssistant({ context }: { context: MarketContext })
       <div className="assistant-gate">
       <span className="assistant-lock-icon"><LockKeyhole size={21} aria-hidden="true" /></span>
       <strong>Sign in to use the assistant</strong>
-      <p>Chat is for members of the designated ArcGIS organization with the Use AI assistants privilege. Public map and dashboard access do not require sign-in.</p>
+      <p>Chat is for members of the designated ArcGIS organization with the Use AI assistants privilege. Public map access does not require sign-in.</p>
       {redirectMismatch() ? <p>Open the <a href={config.hostedAppUrl}>hosted application</a> or <a href={config.developmentRedirectOrigin}>localhost:5173</a> before signing in.</p> : <button onClick={handleSignIn} disabled={busy}>{busy ? "Signing in…" : "Sign in with ArcGIS"}</button>}
       {error && <p className="assistant-error" role="alert">{error}</p>}
       <p>ArcGIS organization AI and beta settings must also allow access.</p>

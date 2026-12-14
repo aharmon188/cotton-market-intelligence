@@ -14,13 +14,6 @@ function ObservationButton({ observation: o, onChoose, unlinked }: { observation
   </button>;
 }
 
-export default function Observations({ observations, onChoose, compact = false, unlinkedIds }: { observations: Observation[]; onChoose: (o: Observation) => void; compact?: boolean; unlinkedIds?: ReadonlySet<number> }) {
-  if (!observations.length) return <div className="empty">No observations for these filters.</div>;
-  return <div className="observation-list">{(compact ? observations.slice(0, 3) : observations).map((o) => <ObservationButton key={o.objectid} observation={o} onChoose={onChoose} unlinked={unlinkedIds?.has(o.objectid)} />)}
-  {compact && observations.length > 3 && <span className="muted small">Showing 3 of {observations.length} observations. Open the dashboard to see all.</span>}
-  </div>;
-}
-
 export function ObservationCarousel({ observations, onChoose, unlinkedIds }: { observations: Observation[]; onChoose: (o: Observation) => void; unlinkedIds?: ReadonlySet<number> }) {
   const [index, setIndex] = useState(0);
   useEffect(() => { setIndex(0); }, [observations]);

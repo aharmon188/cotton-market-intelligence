@@ -5,7 +5,7 @@ import { markets, marketFor } from "../data/markets";
 import type { Filters, Observation, Quote, Report } from "../data/types";
 
 export const requestSchema = z.object({
-  operation: z.enum(["price", "change", "increases", "select", "observations", "dashboard"]),
+  operation: z.enum(["price", "change", "increases", "select", "observations"]),
   markets: z.array(z.enum(markets.map((m) => m.key))).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -23,7 +23,6 @@ export interface MarketContext {
   priceReady: boolean;
   observationsReady: boolean;
   updateFilters: (update: (filters: Filters) => Filters) => void;
-  showDashboard: () => void;
 }
 
 export function runMarketRequest(input: MarketRequest, context: MarketContext): string {
@@ -35,10 +34,6 @@ export function runMarketRequest(input: MarketRequest, context: MarketContext): 
   const date = input.date ?? filters.date;
   const start = input.start ?? filters.start;
   const end = input.end ?? filters.end;
-  if (input.operation === "dashboard") {
-    context.showDashboard();
-    return "Opened the dashboard. The assistant is available in the Map view.";
-  }
   if (input.operation === "select") {
     if (!input.markets?.length) return "Please name one or more mapped markets to select.";
     context.updateFilters((f) => ({ ...f, markets: input.markets ?? [] }));

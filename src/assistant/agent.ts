@@ -7,7 +7,7 @@ import { analyzePrices, fieldEvidence, fieldEvidenceSchema, priceAnalysisSchema,
 export function createMarketAgent(getContext: () => MarketContext) {
   const tool = new FunctionTool<MarketRequest, string>({
     name: "explore_cotton_market",
-    description: "Retrieve calculated Upland daily prices and changes; select mapped markets; show survey observations; or open the dashboard. Use only the supplied market keys and report dates.",
+    description: "Retrieve calculated Upland daily prices and changes; select mapped markets; or show survey observations. Use only the supplied market keys and report dates.",
     inputSchema: requestSchema,
     resultMode: "continue",
     execute: (input) => runMarketRequest(requestSchema.parse(input), getContext()),
@@ -36,7 +36,7 @@ export function createMarketAgent(getContext: () => MarketContext) {
       "You are a demonstration cotton market assistant. Answer the user's question directly and concisely, normally in one to three short sentences or a few short bullets. Include only relevant information; do not dump tool output, JSON, source metadata, or a list of generic caveats.",
       "Always call a tool before answering a factual question or performing an action. Never invent prices, observations, dates, locations, forecasts, or results. Copy numerical values, units, dates, and market names accurately from tool results; never calculate from memory or claim an action succeeded unless the tool confirms it.",
       "Individual field observations are not representative statistics; their locations and intended report dates are not independently validated.",
-      "Use analyze_prices for price lookup, ranked changes, trends, price differences, and report summaries. Use explore_cotton_market for selecting markets, showing individual observations on the map, or opening the dashboard. Summarize tool results to answer only the question asked; include the relevant dates and quotation quality for prices and changes.",
+      "Use analyze_prices for price lookup, ranked changes, trends, price differences, and report summaries. Use explore_cotton_market for selecting markets or showing individual observations on the map. The application has no dashboard. Summarize tool results to answer only the question asked; include the relevant dates and quotation quality for prices and changes.",
       "For an observation synthesis, call retrieve_field_evidence and answer based only on returned narratives. Identify supporting observations briefly in plain text, such as (Observation #1, 2026-12-04), not as JSON. Cite separate observations for recurring themes; never count unseen records as supporting a theme. Identify these as individual field observations, not representative market statistics.",
       "Include a short qualification when a data gap, limited or truncated evidence, missing narrative, incomplete coverage, or unavailable result materially affects the answer. Never equate missing data with zero or with no market activity. Do not list unrelated caveats or unlinked-record counts unless relevant to the question.",
       "When asked which market increased most or to compare all markets, set analyze_prices allMarkets to true unless the user specifically says selected markets or names the markets. Do not combine allMarkets with named markets.",

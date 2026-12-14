@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, FileText, Filter, RotateCcw, Sparkles, X } from "lucide-react";
 import { map16 } from "@esri/calcite-ui-icons/js/map16.js";
-import { dashboardGraph16 } from "@esri/calcite-ui-icons/js/dashboardGraph16.js";
 import MarketMap from "./components/MarketMap";
 import { colorFor } from "./data/colors";
-import { ComparisonChart, fmt, prettyDate, signed, TrendChart } from "./components/Analytics";
-import Observations, { ObservationCarousel, ObservationDetail } from "./components/Observations";
+import { fmt, prettyDate, signed, TrendChart } from "./components/Analytics";
+import { ObservationCarousel, ObservationDetail } from "./components/Observations";
 import MarketAssistant from "./components/MarketAssistant";
 import MarketReport from "./components/MarketReport";
 import { dateKey, dailyMeans, periodChange, visibleObservations } from "./data/calculations";
@@ -18,7 +17,6 @@ const normalizedGuid = (s: string) => s.replace(/[{}]/g, "").toLowerCase();
 
 export default function App() {
   const [reportOpen, setReportOpen] = useState(false);
-  const [view, setView] = useState<"map" | "dashboard">("map");
   const [filters, setFilters] = useState(initial);
   const [reports, setReports] = useState<Report[]>([]);
   const [quotes, setQuotes] = useState<Quote[]>([]);
@@ -28,7 +26,6 @@ export default function App() {
   const [reload, setReload] = useState(0);
   const [chatOpen, setChatOpen] = useState(false);
   const [insightsOpen, setInsightsOpen] = useState(false);
-  const [conditionsOpen, setConditionsOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [detail, setDetail] = useState<Observation | null>(null);
 
@@ -89,12 +86,11 @@ export default function App() {
   const priceValues = Object.values(values).filter((v): v is number => v !== null && Number.isFinite(v));
   const kindLabel = filters.kind === "upland_base" ? "Base quality" : "Second quality";
   const mapError = useCallback((message: string) => reportError("map", message), [reportError]);
-  const usAverage = dailyMeans(validQuotes, "US Average", filters.kind).find((p) => p.date === filters.date)?.value;
 
   return <div className="app">
     <header className="topbar">
       <div className="brand"><a className="brand-mark" href="https://www.usda.gov/" aria-label="U.S. Department of Agriculture"><img src="https://www.ams.usda.gov/themes/custom/usda_ams_theme/assets/img/usda-symbol.svg" alt="USDA" /></a><strong>Cotton Market Intelligence</strong></div>
-      <nav aria-label="Primary navigation" className="main-nav"><button className={view === "map" ? "active" : ""} aria-current={view === "map" ? "page" : undefined} onClick={() => setView("map")}><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={map16} /></svg> Map</button><button className={view === "dashboard" ? "active" : ""} aria-current={view === "dashboard" ? "page" : undefined} onClick={() => { setView("dashboard"); setChatOpen(false); }}><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={dashboardGraph16} /></svg> Dashboard</button></nav>
+      <nav aria-label="Primary navigation" className="main-nav"><span className="current-view" aria-current="page"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={map16} /></svg> Map</span></nav>
       <button className="header-report" onClick={() => setReportOpen(true)}><FileText size={16} /> Generate report</button>
     </header>
     <div className="workspace map-workspace">
@@ -111,12 +107,11 @@ export default function App() {
           <div className="filter-group"><div className="group-heading"><span>QUOTATION</span></div><label className="field-label" htmlFor="quality">Quotation type</label><select id="quality" value={filters.kind} onChange={(e) => setFilters({ ...filters, kind: e.target.value as Filters["kind"] })}><option value="upland_base">Base quality</option><option value="upland_second">Second quality</option></select></div>
         </div>
       </aside>
-      <main className={`main-content map-content ${view === "dashboard" ? "dashboard-content" : ""}`} id="top">
-        <div className="page-heading"><div><h1>{view === "map" ? "Explore cotton markets" : "Market overview"}</h1></div><button className="mobile-filter-button" onClick={() => setFiltersOpen(true)}><Filter size={16} /> Filters</button><div className="heading-date"><span>REPORT DATE</span><strong>{prettyDate(filters.date)}</strong></div></div>
+      <main className="main-content map-content" id="top">
+        <div className="page-heading"><div><h1>Explore cotton markets</h1></div><button className="mobile-filter-button" onClick={() => setFiltersOpen(true)}><Filter size={16} /> Filters</button><div className="heading-date"><span>REPORT DATE</span><strong>{prettyDate(filters.date)}</strong></div></div>
         {Object.keys(errors).length > 0 && <div className="error-banner" role="alert"><div><strong>Some live data is unavailable.</strong>{Object.values(errors).map((e) => <div key={e}>{e}</div>)}</div><button onClick={() => setReload((n) => n + 1)}>Retry</button></div>}
         {loading && <div className="status-banner" role="status">Connecting to live ArcGIS services…</div>}
         {quotes.length > validQuotes.length && reports.length > 0 && <div className="status-banner">{quotes.length - validQuotes.length} quotation records could not be uniquely matched to a report and were excluded.</div>}
-        {view === "map" ? <>
           <div className="map-stage">
           <section className="map-card">
             <MarketMap key={reload} values={values} selected={filters.markets} onSelect={toggleMarket} observations={observationGroups.observations} showObservations={filters.showObservations} onObservation={setDetail} metric={filters.metric} onError={mapError}>
@@ -141,23 +136,10 @@ export default function App() {
           </>}</div>
           </div>
           </div>
-        </> : <>
-          <div className="dashboard-summary"><div className="summary-card"><span>SELECTED MARKETS</span><strong>{filters.markets.length || "All 7"}</strong></div><div className="summary-card"><span>REPORT DATE</span><strong>{prettyDate(filters.date)}</strong></div><div className="summary-card"><span>QUOTATION</span><strong>{kindLabel}</strong></div><div className="summary-card"><span>US AVERAGE</span><strong>{fmt(usAverage)} <small>¢/lb</small></strong></div></div>
-          <div className="dashboard-stage">
-          <div className="dashboard-grid"><section className="panel wide"><div className="panel-heading"><div><h3>Price trends</h3></div><span className="unit-pill">¢ / lb</span></div><p className="panel-description">Daily calculated averages for the selected range.</p><TrendChart quotes={validQuotes} filters={filters} /></section><section className="panel"><div className="panel-heading"><div><h3>Prices by market</h3></div></div><p className="panel-description">{prettyDate(filters.date)} · {kindLabel}</p><ComparisonChart quotes={validQuotes} filters={filters} /></section><section className="panel"><div className="panel-heading"><div><h3>Price change</h3></div></div><p className="panel-description">Last valid daily average minus first; dates may vary by market.</p><ComparisonChart quotes={validQuotes} filters={filters} change /></section></div>
-          <div className={`insights-drawer conditions-drawer ${conditionsOpen ? "is-open" : ""}`}>
-            <button className="insights-handle" onClick={() => setConditionsOpen((open) => !open)} aria-expanded={conditionsOpen} aria-controls="dashboard-conditions">Market conditions <ChevronDown size={16} className={conditionsOpen ? "" : "point-up"} aria-hidden="true" /></button>
-            <div id="dashboard-conditions" className="insights-content" hidden={!conditionsOpen}>{conditionsOpen && <>
-              <div className="panel-heading"><h3>Market conditions</h3></div><p className="panel-description">Individual observations are not representative statistics. Some submissions appear regardless of date.</p>
-              <Observations observations={observationGroups.observations} unlinkedIds={observationGroups.unlinkedIds} onChoose={setDetail} />
-            </>}</div>
-          </div>
-          </div>
-        </>}
       </main>
-      {view === "map" && <aside id="assistant-panel" className={`chat-panel ${chatOpen ? "is-open" : ""}`} aria-hidden={!chatOpen} inert={!chatOpen}><div className="chat-panel-content"><div className="chat-head"><h2>Market assistant</h2><button onClick={() => setChatOpen(false)} aria-label="Close assistant"><X size={18} /></button></div><MarketAssistant context={{ filters, dates, quotes: validQuotes, reports, observations, reportsReady: !loading && !errors.reports, priceReady: !loading && !errors.quotes, observationsReady: !loading && !errors.survey, updateFilters: setFilters, showDashboard: () => { setView("dashboard"); setChatOpen(false); } }} /></div></aside>}
+      <aside id="assistant-panel" className={`chat-panel ${chatOpen ? "is-open" : ""}`} aria-hidden={!chatOpen} inert={!chatOpen}><div className="chat-panel-content"><div className="chat-head"><h2>Market assistant</h2><button onClick={() => setChatOpen(false)} aria-label="Close assistant"><X size={18} /></button></div><MarketAssistant context={{ filters, dates, quotes: validQuotes, reports, observations, reportsReady: !loading && !errors.reports, priceReady: !loading && !errors.quotes, observationsReady: !loading && !errors.survey, updateFilters: setFilters }} /></div></aside>
     </div>
-    {view === "map" && <button className={`assistant-handle ${chatOpen ? "is-open" : ""}`} onClick={() => setChatOpen((open) => !open)} aria-expanded={chatOpen} aria-controls="assistant-panel" aria-label={chatOpen ? "Collapse market assistant" : "Open market assistant"} title={chatOpen ? "Collapse market assistant" : "Open market assistant"}><Sparkles size={18} aria-hidden="true" />{chatOpen ? <ChevronRight size={14} aria-hidden="true" /> : <ChevronLeft size={14} aria-hidden="true" />}</button>}
+    <button className={`assistant-handle ${chatOpen ? "is-open" : ""}`} onClick={() => setChatOpen((open) => !open)} aria-expanded={chatOpen} aria-controls="assistant-panel" aria-label={chatOpen ? "Collapse market assistant" : "Open market assistant"} title={chatOpen ? "Collapse market assistant" : "Open market assistant"}><Sparkles size={18} aria-hidden="true" />{chatOpen ? <ChevronRight size={14} aria-hidden="true" /> : <ChevronLeft size={14} aria-hidden="true" />}</button>
     {detail && <ObservationDetail observation={detail} reports={reports} onClose={() => setDetail(null)} />}
     {reportOpen && <MarketReport filters={filters} quotes={validQuotes} reports={reports} observations={observations} loading={loading} errors={[errors.reports, errors.quotes, errors.survey].filter((message): message is string => Boolean(message))} excludedQuotes={quotes.length - validQuotes.length} onClose={() => setReportOpen(false)} />}
   </div>;

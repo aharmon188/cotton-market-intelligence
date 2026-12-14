@@ -16,7 +16,7 @@ const reports: Report[] = dates.map((date, index) => ({ globalid: String(index),
 const quote = (date: string, value: number, market = "Southeast"): Quote => ({ report_id: "", report_date: Date.parse(`${date}T00:00:00Z`), market, commodity: "Upland", kind: "upland_base", reported_price: value });
 const observation: Observation = { objectid: 1, market: "Southeast", report_date: null, report_id: "1", report_calendar_key: dates[1], market_observations: "Synthetic narrative", trading_activity: null, producer_offerings: null, market_demand: null, producer_price_sentiment: null, emerging_market_concern: null, geometry: null };
 function context(): MarketContext {
-  return { filters, dates, reports, quotes: [quote(dates[0], 70), quote(dates[1], 72), quote(dates[0], 80, "North Delta"), quote(dates[1], 79, "North Delta")], observations: [observation], reportsReady: true, priceReady: true, observationsReady: true, updateFilters: vi.fn(), showDashboard: vi.fn() };
+  return { filters, dates, reports, quotes: [quote(dates[0], 70), quote(dates[1], 72), quote(dates[0], 80, "North Delta"), quote(dates[1], 79, "North Delta")], observations: [observation], reportsReady: true, priceReady: true, observationsReady: true, updateFilters: vi.fn() };
 }
 describe("assistant access", () => {
   it("allows local and hosted sign-in origins but rejects unrelated hosts", () => {
@@ -128,6 +128,7 @@ describe("assistant market operations", () => {
   });
   it("validates market keys and surfaces unavailable data", () => {
     expect(requestSchema.safeParse({ operation: "price", markets: ["UNKNOWN"] }).success).toBe(false);
+    expect(requestSchema.safeParse({ operation: "dashboard" }).success).toBe(false);
     expect(runMarketRequest({ operation: "price" }, { ...context(), priceReady: false })).toContain("unavailable");
   });
 });
